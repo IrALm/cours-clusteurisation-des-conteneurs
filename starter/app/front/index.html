@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QuickPoll</title>
+  <style>
+    :root { --accent: #2563eb; }  /* la couleur à changer pour le front 1.1 */
+    body { font-family: system-ui, sans-serif; max-width: 520px; margin: 3rem auto; padding: 0 1rem; color: #222; }
+    h1 { color: var(--accent); margin-bottom: .2rem; }
+    .option { margin: .8rem 0; }
+    .option button { width: 100%; text-align: left; padding: .6rem .8rem; font-size: 1rem; cursor: pointer;
+                     border: 1px solid #ccc; border-radius: 6px; background: #fff; }
+    .option button:hover { border-color: var(--accent); }
+    .bar { height: 6px; background: var(--accent); border-radius: 3px; margin-top: 4px; transition: width .3s; }
+    #total { color: #666; }
+    footer { margin-top: 2.5rem; font-size: .85rem; color: #777; border-top: 1px solid #eee; padding-top: .8rem; }
+    .err { color: #b91c1c; }
+  </style>
+</head>
+<body>
+  <h1>QuickPoll</h1>
+  <p id="question">…</p>
+  <div id="options"></div>
+  <p id="total"></p>
+  <footer id="info">…</footer>
+
+  <script>
+    async function vote(option) {
+      await fetch('/api/vote', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ option })
+      });
+      refresh();
+    }
+
+    async function refresh() {
+      try {
+        const poll = await (await fetch('/api/poll')).json();
+        if (poll.error) throw new Error(poll.error);
+        document.getElementById('question').textContent = poll.question;
+        const max = Math.max(1, ...poll.results.map(r => r.votes));
+        document.getElementById('options').innerHTML = poll.results.map(r => `
+          <div class="option">
+            <button onclick="vote('${r.id}')">${r.label} — ${r.votes}</button>
+            <div class="bar" style="width:${100 * r.votes / max}%"></div>
+          </div>`).join('');
+        document.getElementById('total').textContent = poll.total + ' vote(s)';
+      } catch (e) {
+        document.getElementById('total').innerHTML = '<span class="err">Résultats indisponibles (' + e.message + ')</span>';
+      }
+      try {
+        const info = await (await fetch('/api/info')).json();
+        document.getElementById('info').textContent =
+          `API ${info.version} · réplique ${info.hostname} · nœud ${info.node} · base ${info.db}`;
+      } catch (e) {
+        document.getElementById('info').textContent = 'API injoignable';
+      }
+    }
+
+    refresh();
+    setInterval(refresh, 3000);
+  </script>
+</body>
+</html>

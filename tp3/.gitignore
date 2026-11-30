@@ -1,0 +1,2 @@
+# le mot de passe de la base ne va jamais dans Git
+db_password.txt

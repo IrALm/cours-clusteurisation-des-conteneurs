@@ -1,0 +1,31 @@
+# Vulnérabilités HIGH acceptées pour quickpoll-api:1.1 (python:3.13-slim, Debian 13.8).
+# Scan du 30/11/2026 : 13 CVE, aucune n'a de correctif Debian publié ("affected").
+# On les ignore jusqu'à la date "exp" : passé cette date, Trivy les signale de nouveau
+# et il faut refaire le point (nouvelle image de base, correctif sorti, ou nouvelle décision).
+# Utilisation : trivy image --ignorefile tp7/images/.trivyignore quickpoll-api:1.1
+
+# util-linux (bsdutils, libblkid1, libmount1...) : failles dans les assistants de montage
+# et nsenter. L'API ne monte rien et n'appelle pas nsenter ; elle tourne sans aucune
+# capacité Linux (cap_drop ALL), donc sans CAP_SYS_ADMIN pour monter quoi que ce soit.
+CVE-2026-76642 exp:2027-01-31
+CVE-2026-78408 exp:2027-01-31
+CVE-2026-78409 exp:2027-01-31
+CVE-2026-78410 exp:2027-01-31
+
+# OpenSSL : déni de service dans la pile QUIC. Ni l'API ni psycopg n'utilisent QUIC
+# (la connexion à Postgres passe en TCP sur le réseau overlay chiffré).
+CVE-2026-107494 exp:2027-01-31
+CVE-2026-124709 exp:2027-01-31
+
+# ncurses, systemd/udev, acl, sqlite, perl : bibliothèques présentes dans l'image de base,
+# jamais chargées par l'API (aucun terminal, aucune base sqlite, pas de perl lancé).
+CVE-2025-69720 exp:2027-01-31
+CVE-2026-16742 exp:2027-01-31
+CVE-2026-54369 exp:2027-01-31
+CVE-2026-119373 exp:2027-01-31
+CVE-2026-119374 exp:2027-01-31
+CVE-2026-119379 exp:2027-01-31
+CVE-2026-9538 exp:2027-01-31
+
+# Piste pour s'en débarrasser plutôt que de les ignorer : une image de base plus petite
+# (python:3.13-alpine, ou une image distroless) qui ne contient pas ces paquets.

@@ -1,0 +1,54 @@
+# QuickPoll sur une seule machine : docker compose up -d --build
+# puis http://localhost:8080
+#
+# Ce fichier n'est PAS fait pour Swarm (build, container_name, restart,
+# depends_on, mot de passe en clair...). C'est le point de départ du TP3.
+
+services:
+  front:
+    build: ./app/front
+    image: 127.0.0.1:5000/quickpoll-front:1.0
+    container_name: quickpoll-front
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+    restart: unless-stopped
+    networks:
+      - front
+
+  api:
+    build: ./app/api
+    image: 127.0.0.1:5000/quickpoll-api:1.0
+    container_name: quickpoll-api
+    environment:
+      DB_HOST: db
+      DB_NAME: quickpoll
+      DB_USER: quickpoll
+      DB_PASSWORD: quickpoll
+    depends_on:
+      - db
+    restart: unless-stopped
+    networks:
+      - front
+      - back
+
+  db:
+    image: postgres:17-alpine
+    container_name: quickpoll-db
+    environment:
+      POSTGRES_DB: quickpoll
+      POSTGRES_USER: quickpoll
+      POSTGRES_PASSWORD: quickpoll
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    restart: unless-stopped
+    networks:
+      - back
+
+networks:
+  front:
+  back:
+
+volumes:
+  db-data:

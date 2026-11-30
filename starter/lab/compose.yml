@@ -1,0 +1,71 @@
+# Le lab : 3 nœuds Docker-in-Docker sur une seule machine.
+#
+#   docker compose -f lab/compose.yml up -d
+#   docker exec -it manager1 sh
+#
+# Dans manager1, le kit est monté dans /work et le dépôt de TP entier dans /repo.
+# Les ports 8080 à 8082 de manager1 sont publiés sur la machine.
+#
+# Deux réglages si votre machine est déjà occupée :
+#   LAB_PREFIX=lab-       préfixe des noms de conteneurs (lab-manager1, ...)
+#   LAB_PORT_8081=18081   port de la machine pour le 8081 du lab (idem 8080 et 8082)
+#
+# Les IP sont fixes (192.168.77.11 à .13) : un nœud qu'on arrête et qu'on
+# rallume garde son adresse, sinon les managers ne se retrouvent plus.
+#
+# Tout effacer, y compris les données des nœuds : docker compose -f lab/compose.yml down -v
+
+name: swarm-lab
+
+x-node: &node
+  image: docker:29-dind
+  privileged: true
+
+services:
+  manager1:
+    <<: *node
+    container_name: ${LAB_PREFIX:-}manager1
+    hostname: manager1
+    networks:
+      lab:
+        ipv4_address: 192.168.77.11
+    ports:
+      - "${LAB_PORT_8080:-8080}:8080"
+      - "${LAB_PORT_8081:-8081}:8081"
+      - "${LAB_PORT_8082:-8082}:8082"
+    volumes:
+      - manager1-data:/var/lib/docker
+      - ..:/work
+      - ../..:/repo
+    working_dir: /work
+
+  worker1:
+    <<: *node
+    container_name: ${LAB_PREFIX:-}worker1
+    hostname: worker1
+    networks:
+      lab:
+        ipv4_address: 192.168.77.12
+    volumes:
+      - worker1-data:/var/lib/docker
+
+  worker2:
+    <<: *node
+    container_name: ${LAB_PREFIX:-}worker2
+    hostname: worker2
+    networks:
+      lab:
+        ipv4_address: 192.168.77.13
+    volumes:
+      - worker2-data:/var/lib/docker
+
+networks:
+  lab:
+    ipam:
+      config:
+        - subnet: 192.168.77.0/24
+
+volumes:
+  manager1-data:
+  worker1-data:
+  worker2-data:

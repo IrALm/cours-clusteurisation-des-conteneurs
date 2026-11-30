@@ -1,0 +1,106 @@
+# QuickPoll sur le cluster (TP3), tiré de starter/compose.yml.
+#
+#   openssl rand -hex 16 > db_password.txt      # une seule fois, jamais commité
+#   docker node update --label-add db=true manager1
+#   docker stack deploy -c stack.yml quickpoll
+
+services:
+  front:
+    image: 127.0.0.1:5000/quickpoll-front:1.0
+    ports:
+      - "8080:80"
+    networks:
+      - front
+    deploy:
+      replicas: 2
+      placement:
+        # bonus : une réplique par « zone » (étiquette posée sur les nœuds)
+        preferences:
+          - spread: node.labels.zone
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 64M
+        reservations:
+          cpus: "0.05"
+          memory: 16M
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 5
+        window: 60s
+
+  api:
+    image: 127.0.0.1:5000/quickpoll-api:1.0
+    hostname: "{{.Service.Name}}.{{.Task.Slot}}"
+    environment:
+      NODE_NAME: "{{.Node.Hostname}}"
+      DB_HOST: db
+      DB_NAME: quickpoll
+      DB_USER: quickpoll
+      DB_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - db_password
+    networks:
+      - front
+      - back
+    deploy:
+      replicas: 3
+      placement:
+        constraints:
+          - node.role == worker
+        max_replicas_per_node: 2
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 128M
+        reservations:
+          cpus: "0.10"
+          memory: 64M
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 5
+        window: 60s
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: quickpoll
+      POSTGRES_USER: quickpoll
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - db_password
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    networks:
+      - back
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.labels.db == true
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+        reservations:
+          cpus: "0.25"
+          memory: 256M
+      restart_policy:
+        # la base doit toujours revenir, même après un arrêt « propre »
+        condition: any
+        delay: 5s
+
+networks:
+  front:
+    driver: overlay
+  back:
+    driver: overlay
+
+volumes:
+  db-data:
+
+secrets:
+  db_password:
+    file: ./db_password.txt

@@ -1,0 +1,4 @@
+# secrets, clés et sauvegardes : jamais dans Git
+db_password*.txt
+*.key
+*.dump

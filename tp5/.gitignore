@@ -1,0 +1,4 @@
+# le mot de passe de la base et les sauvegardes ne vont jamais dans Git
+db_password.txt
+*.dump
+backups/
